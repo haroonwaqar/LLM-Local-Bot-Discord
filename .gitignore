@@ -1,5 +1,11 @@
 .env
 .venv
-/__pycache__
+__pycache__/
+*.pyc
 .DS_Store
-
+.cursor/
+.vscode/
+data/chroma/
+data/history.db
+*.egg-info/
+.pytest_cache/
