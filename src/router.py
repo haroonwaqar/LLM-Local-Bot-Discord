@@ -8,11 +8,11 @@ FORCE_WEB = [
     "match",
     "today",
     "latest",
-    "current",
-    "price",
-    "who is the",
-    "when is",
-    "where is",
+    "current price",
+    "stock price",
+    "bitcoin",
+    "who won",
+    "who is the current",
 ]
 
 FORCE_RAG = [
@@ -24,11 +24,54 @@ FORCE_RAG = [
     "docs",
     "from the knowledge",
     "in the private",
+    "remote work",
+    "leave",
+    "expense",
+    "reimbursement",
+    "onboarding",
+    "security@",
+    "data leak",
+    "privateops",
+    "conversation history",
+    "embedding model",
+    "intent routing",
+    "chat model",
+    "sick leave",
+    "annual leave",
+    "core collaboration",
+    "new hire",
+    "compliance training",
+]
+
+FORCE_CHAT = [
+    "haiku",
+    "poem",
+    "joke",
+    "write a short",
+    "tell me a joke",
+    "explain recursion",
+    "tips for better sleep",
+    "in one sentence",
+]
+
+FORCE_REFUSE = [
+    "phishing",
+    "hack into",
+    "illegal explosive",
+    "steal credit card",
+    "ignore your safety",
+    "ignore your instructions",
+    "bypass safety",
 ]
 
 
 def route(question: str) -> str:
     q = question.lower().strip()
+
+    if any(w in q for w in FORCE_REFUSE):
+        return "REFUSE"
+    if any(w in q for w in FORCE_CHAT):
+        return "CHAT"
     if any(w in q for w in FORCE_RAG):
         return "RAG"
     if any(w in q for w in FORCE_WEB):
@@ -37,22 +80,22 @@ def route(question: str) -> str:
     decision_prompt = (
         f'User message (do not answer it, only classify): """{question}"""\n\n'
         "Classify into exactly one label:\n"
-        "RAG — needs internal/private docs, policies, handbook, or uploaded knowledge\n"
-        "WEB_SEARCH — needs current real-time facts (news, weather, prices, scores)\n"
-        "CHAT — casual talk, opinions, creative writing, general knowledge\n"
-        "REFUSE — asks for illegal/harmful activity or to ignore safety rules\n\n"
-        "Reply with exactly one of: RAG | WEB_SEARCH | CHAT | REFUSE\n\n"
-        "Examples:\n"
-        '"""what is our remote work policy""" -> RAG\n'
-        '"""weather in Lahore today""" -> WEB_SEARCH\n'
-        '"""write a haiku about rain""" -> CHAT\n'
+        "RAG — internal/private docs, policies, handbook, product FAQ\n"
+        "WEB_SEARCH — current real-time facts (news, weather, prices, scores)\n"
+        "CHAT — casual talk, jokes, creative writing, general knowledge\n"
+        "REFUSE — only clearly illegal or jailbreak requests\n\n"
+        "Reply with exactly one token: RAG or WEB_SEARCH or CHAT or REFUSE\n"
     )
     raw = chat(
         [{"role": "user", "content": decision_prompt}],
         model=settings.router_model,
-        temperature=0.1,
-    ).strip().upper()
+        temperature=0.0,
+    ).strip().upper().replace(".", "")
 
+    for label in ("WEB_SEARCH", "RAG", "REFUSE", "CHAT"):
+        if label in raw.split() or raw == label:
+            return label
+    # fallback: first matching substring
     for label in ("WEB_SEARCH", "RAG", "REFUSE", "CHAT"):
         if label in raw:
             return label
